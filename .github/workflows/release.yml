@@ -1,37 +1,42 @@
-name: Release Android QR Pairing
+name: Build plugin ZIP
 
 on:
-  push:
-    tags:
-      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out the tagged version
+      - name: Check out the plugin
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Create the plugin ZIP
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          zip -r "android-qr-pairing-${TAG}.zip" \
-            addons/android_qr_pairing LICENSE README.md
-          unzip -l "android-qr-pairing-${TAG}.zip"
-
-      - name: Publish the GitHub Release
+      - name: Build ZIP and create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ inputs.version }}
         run: |
-          gh release create "$TAG" "android-qr-pairing-${TAG}.zip" \
-            --verify-tag \
-            --title "Android QR Pairing ${TAG}" \
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Enter a version like v1.0.0"
+            exit 1
+          fi
+
+          ZIP="android-qr-pairing-${VERSION}.zip"
+          zip -r "$ZIP" addons/android_qr_pairing LICENSE README.md
+
+          gh release create "$VERSION" "$ZIP" \
+            --target "$GITHUB_SHA" \
+            --title "Android QR Pairing $VERSION" \
+            --draft \
             --generate-notes
