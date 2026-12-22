@@ -1,2 +1,25 @@
-# Godot-android-qr-pairing
-Godot editor plugin for Android wireless debugging via ADB QR pairing.
+# Android QR Pairing
+
+A Godot editor plugin that pairs Android devices over Wi-Fi using
+ADB QR codes.
+
+## Installation
+
+1. Copy `addons/android_qr_pairing/` into your Godot project.
+2. In Godot, open **Project → Project Settings → Plugins** and enable
+   **Android QR Pairing**.
+3. Make sure Godot is set up for Android development and that
+   **Android SDK Platform-Tools** (including ADB) are installed.
+4. On your Android phone:
+   - If **Developer options** is hidden, open **Settings → About phone**,
+     find **Build number**, and tap it seven times. The exact location may
+     vary by device.
+   - Connect your phone and computer to the same network. In your
+     phone's **Developer options**, turn on **Wireless debugging**.
+   - Open **Wireless debugging → Pair device with QR code** and scan the
+     QR code shown by the plugin in Godot.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Naho Studio.
+A link back to this repository is appreciated but not required.
