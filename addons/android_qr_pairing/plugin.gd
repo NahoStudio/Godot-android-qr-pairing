@@ -5,7 +5,7 @@ const QR = preload("res://addons/android_qr_pairing/qr.gd")
 const WIFI_MENU_ID = 2147483000
 var qr_dialog: AcceptDialog
 var deploy_button: MenuButton
-var wifi_submenu: PopupMenu
+var native_deploy_handler: Callable
 var qr_menu_icon: Texture2D
 var log_after_pair_until = 0
 var pairing_log: FileAccess
@@ -26,7 +26,7 @@ var sdk_adb = ""
 
 func _enter_tree() -> void:
 	panel = VBoxContainer.new()
-	panel.name = "Android QR Pairing"
+	panel.name = "Android Wi-Fi"
 	panel.custom_minimum_size.x = 220
 	pair = _button("Pair with QR", _new_qr)
 	cancel = _button("Cancel QR", _cancel)
@@ -50,7 +50,7 @@ func _enter_tree() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	picture.visibility_changed.connect(func() -> void: status.visible = not picture.is_visible_in_tree())
 	qr_dialog = AcceptDialog.new()
-	qr_dialog.title = "Android QR Pairing"
+	qr_dialog.title = "Android Wi-Fi"
 	qr_dialog.get_ok_button().hide()
 	get_editor_interface().get_base_control().add_child(qr_dialog)
 	qr_dialog.add_child(panel)
@@ -237,8 +237,22 @@ func _install_remote_deploy_item() -> void:
 	if root.has_theme_icon("PlayRemote", "EditorIcons"):
 		deploy_button = _find_remote_deploy(root, root.get_theme_icon("PlayRemote", "EditorIcons"))
 	if deploy_button == null:
-		push_warning("Android QR Pairing: Remote Deploy menu not found.")
+		push_warning("Android Wi-Fi: Remote Deploy menu not found.")
 		return
+	var popup = deploy_button.get_popup()
+	var connections = popup.id_pressed.get_connections()
+	if connections.size() != 1:
+		push_warning("Android QR Pairing: unexpected Remote Deploy signal connections.")
+		return
+	var handler: Callable = connections[0]["callable"]
+	var receiver = handler.get_object()
+	if not handler.is_valid() or not (receiver is Node) or not receiver.is_ancestor_of(deploy_button) or connections[0]["flags"] != 0:
+		push_warning("Android QR Pairing: unsupported Remote Deploy handler.")
+		return
+	if popup.id_pressed.connect(_on_wifi_menu_pressed) != OK:
+		return
+	native_deploy_handler = handler
+	popup.id_pressed.disconnect(handler)
 	deploy_button.about_to_popup.connect(_ensure_remote_deploy_item)
 	_ensure_remote_deploy_item()
 
@@ -247,20 +261,11 @@ func _ensure_remote_deploy_item() -> void:
 		return
 	var popup = deploy_button.get_popup()
 	var index = popup.get_item_index(WIFI_MENU_ID)
-	if is_instance_valid(wifi_submenu) and not wifi_submenu.is_queued_for_deletion() and wifi_submenu.get_parent() == popup:
-		if index != -1:
-			return
-	else:
-		if index != -1:
-			popup.remove_item(index)
-		wifi_submenu = PopupMenu.new()
-		popup.add_child(wifi_submenu, true)
-		wifi_submenu.add_item(_loc("show"), 1)
-		wifi_submenu.id_pressed.connect(_on_wifi_menu_pressed)
-	popup.add_submenu_item("Android QR Pairing", str(wifi_submenu.name), WIFI_MENU_ID)
+	if index != -1:
+		return
 	if qr_menu_icon == null:
 		qr_menu_icon = _make_qr_menu_icon()
-	popup.set_item_icon(popup.get_item_index(WIFI_MENU_ID), qr_menu_icon)
+	popup.add_icon_item(qr_menu_icon, "Android QR Pairing", WIFI_MENU_ID)
 
 
 func _make_qr_menu_icon() -> Texture2D:
@@ -276,8 +281,10 @@ func _make_qr_menu_icon() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _on_wifi_menu_pressed(id: int) -> void:
-	if id == 1:
+	if id == WIFI_MENU_ID:
 		call_deferred("_show_qr_dialog")
+	elif native_deploy_handler.is_valid():
+		native_deploy_handler.call(id)
 
 func _show_qr_dialog() -> void:
 	if not is_instance_valid(qr_dialog) or qr_dialog.is_queued_for_deletion():
@@ -299,25 +306,24 @@ func _on_qr_dialog_visibility_changed() -> void:
 func _uninstall_remote_deploy_item() -> void:
 	if not is_instance_valid(deploy_button):
 		return
-	deploy_button.about_to_popup.disconnect(_ensure_remote_deploy_item)
+	if not native_deploy_handler.is_valid():
+		return
+	if deploy_button.about_to_popup.is_connected(_ensure_remote_deploy_item):
+		deploy_button.about_to_popup.disconnect(_ensure_remote_deploy_item)
 	var popup = deploy_button.get_popup()
 	var index = popup.get_item_index(WIFI_MENU_ID)
 	if index != -1:
 		popup.remove_item(index)
-	if is_instance_valid(wifi_submenu) and wifi_submenu.get_parent() == popup:
-		popup.remove_child(wifi_submenu)
-		wifi_submenu.queue_free()
+	if popup.id_pressed.is_connected(_on_wifi_menu_pressed):
+		popup.id_pressed.disconnect(_on_wifi_menu_pressed)
+	if not popup.id_pressed.is_connected(native_deploy_handler):
+		popup.id_pressed.connect(native_deploy_handler)
+	native_deploy_handler = Callable()
+
 
 var tools_item_name: String
 const UI_TEXT = {"connecting": ["Paired. Connecting…", "Abbinato. Connessione in corso…", "Associé. Connexion en cours…", "Gekoppelt. Verbindung wird hergestellt…", "Vinculado. Conectando…"], "connect_timeout": ["Paired, but ADB did not confirm the connection within 60 seconds. Check Wireless debugging and adb devices.", "Abbinato, ma ADB non ha confermato la connessione entro 60 secondi. Controlla Debug wireless e adb devices.", "Associé, mais ADB n’a pas confirmé la connexion sous 60 secondes. Vérifiez le débogage sans fil et adb devices.", "Gekoppelt, aber ADB hat die Verbindung nicht innerhalb von 60 Sekunden bestätigt. Kabelloses Debugging und adb devices prüfen.", "Vinculado, pero ADB no confirmó la conexión en 60 segundos. Comprueba Depuración inalámbrica y adb devices."],
 
-	"show": [
-		"Show pairing QR code",
-		"Mostra QR di abbinamento",
-		"Afficher le code QR d’association",
-		"QR-Code zum Koppeln anzeigen",
-		"Mostrar código QR de vinculación"
-	],
 	"tool": [
 		"Pair another Android device (QR)",
 		"Abbina un altro dispositivo Android (QR)",
@@ -408,7 +414,7 @@ func _begin_pairing_log() -> void:
 	var directory = ProjectSettings.globalize_path(PAIRING_LOG_DIR)
 	var error = DirAccess.make_dir_recursive_absolute(directory)
 	if error != OK and not DirAccess.dir_exists_absolute(directory):
-		push_warning("Android QR Pairing: cannot create pairing log directory: " + directory)
+		push_warning("Android Wi-Fi: cannot create pairing log directory: " + directory)
 		return
 	log_started = Time.get_ticks_msec()
 	var stamp = Time.get_datetime_string_from_system().replace(":", "-")
@@ -416,9 +422,9 @@ func _begin_pairing_log() -> void:
 	var log_path = directory.path_join(filename)
 	pairing_log = FileAccess.open(log_path, FileAccess.WRITE)
 	if pairing_log == null:
-		push_warning("Android QR Pairing: cannot write pairing log: " + log_path)
+		push_warning("Android Wi-Fi: cannot write pairing log: " + log_path)
 		return
-	print("Android QR Pairing pairing log: ", log_path)
+	print("Android Wi-Fi pairing log: ", log_path)
 	_log_pairing("session_started", {"godot": str(Engine.get_version_info().get("string", "")), "os": OS.get_name()})
 
 func _log_pairing(event: String, details: Dictionary = {}) -> void:
