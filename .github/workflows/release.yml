@@ -1,0 +1,37 @@
+name: Release Android QR Pairing
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the tagged version
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create the plugin ZIP
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip -r "android-qr-pairing-${TAG}.zip" \
+            addons/android_qr_pairing LICENSE README.md
+          unzip -l "android-qr-pairing-${TAG}.zip"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" "android-qr-pairing-${TAG}.zip" \
+            --verify-tag \
+            --title "Android QR Pairing ${TAG}" \
+            --generate-notes
