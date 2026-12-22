@@ -22,6 +22,8 @@ ADB QR codes.
    - Open **Wireless debugging → Pair device with QR code** and scan the
      QR code shown by the plugin in Godot.
 
+Tested on Godot 4.1, 4.3, 4.5, 4.7.2, and 4.8. Versions in between should work too, but haven’t been tested.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Naho Studio.
