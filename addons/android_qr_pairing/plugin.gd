@@ -6,6 +6,8 @@ const WIFI_MENU_ID = 2147483000
 var qr_dialog: AcceptDialog
 var deploy_button: MenuButton
 var native_deploy_handler: Callable
+var remote_deploy_forced_enabled = false
+var remote_deploy_native_tooltip = ""
 var qr_menu_icon: Texture2D
 var log_after_pair_until = 0
 var pairing_log: FileAccess
@@ -171,8 +173,9 @@ func _run(path: String, kind: String, args: PackedStringArray) -> Dictionary:
 	return {"mdns_exit": mdns_code, "devices_exit": devices_code, "mdns": mdns, "mdns_ok": mdns_code == 0, "devices_ok": devices_code == 0, "devices": str(out[0]) if not out.is_empty() else ""}
 
 func _process(_delta: float) -> void:
-	if is_instance_valid(deploy_button) and deploy_button.get_popup().visible:
+	if is_instance_valid(deploy_button) and native_deploy_handler.is_valid():
 		_ensure_remote_deploy_item()
+		_enable_remote_deploy_for_qr()
 	if log_after_pair_until != 0 and Time.get_ticks_msec() >= log_after_pair_until:
 		log_after_pair_until = 0
 		_finish_pairing_log("post_pair_observation_complete")
@@ -255,6 +258,17 @@ func _install_remote_deploy_item() -> void:
 	popup.id_pressed.disconnect(handler)
 	deploy_button.about_to_popup.connect(_ensure_remote_deploy_item)
 	_ensure_remote_deploy_item()
+	_enable_remote_deploy_for_qr()
+
+func _enable_remote_deploy_for_qr() -> void:
+	var popup = deploy_button.get_popup()
+	if popup.get_item_index(WIFI_MENU_ID) == -1:
+		return
+	if deploy_button.disabled:
+		remote_deploy_native_tooltip = deploy_button.tooltip_text
+		remote_deploy_forced_enabled = true
+		deploy_button.tooltip_text = "Remote Deploy"
+		deploy_button.disabled = false
 
 func _ensure_remote_deploy_item() -> void:
 	if not is_instance_valid(deploy_button):
@@ -318,6 +332,11 @@ func _uninstall_remote_deploy_item() -> void:
 		popup.id_pressed.disconnect(_on_wifi_menu_pressed)
 	if not popup.id_pressed.is_connected(native_deploy_handler):
 		popup.id_pressed.connect(native_deploy_handler)
+	if remote_deploy_forced_enabled and popup.item_count == 0:
+		deploy_button.disabled = true
+		if deploy_button.tooltip_text == "Remote Deploy":
+			deploy_button.tooltip_text = remote_deploy_native_tooltip
+	remote_deploy_forced_enabled = false
 	native_deploy_handler = Callable()
 
 
