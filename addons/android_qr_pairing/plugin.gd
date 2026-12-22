@@ -26,7 +26,7 @@ var sdk_adb = ""
 
 func _enter_tree() -> void:
 	panel = VBoxContainer.new()
-	panel.name = "Android Wi-Fi"
+	panel.name = "Android QR Pairing"
 	panel.custom_minimum_size.x = 220
 	pair = _button("Pair with QR", _new_qr)
 	cancel = _button("Cancel QR", _cancel)
@@ -50,7 +50,7 @@ func _enter_tree() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	picture.visibility_changed.connect(func() -> void: status.visible = not picture.is_visible_in_tree())
 	qr_dialog = AcceptDialog.new()
-	qr_dialog.title = "Android Wi-Fi"
+	qr_dialog.title = "Android QR Pairing"
 	qr_dialog.get_ok_button().hide()
 	get_editor_interface().get_base_control().add_child(qr_dialog)
 	qr_dialog.add_child(panel)
@@ -237,7 +237,7 @@ func _install_remote_deploy_item() -> void:
 	if root.has_theme_icon("PlayRemote", "EditorIcons"):
 		deploy_button = _find_remote_deploy(root, root.get_theme_icon("PlayRemote", "EditorIcons"))
 	if deploy_button == null:
-		push_warning("Android Wi-Fi: Remote Deploy menu not found.")
+		push_warning("Android QR Pairing: Remote Deploy menu not found.")
 		return
 	deploy_button.about_to_popup.connect(_ensure_remote_deploy_item)
 	_ensure_remote_deploy_item()
@@ -257,7 +257,7 @@ func _ensure_remote_deploy_item() -> void:
 		popup.add_child(wifi_submenu, true)
 		wifi_submenu.add_item(_loc("show"), 1)
 		wifi_submenu.id_pressed.connect(_on_wifi_menu_pressed)
-	popup.add_submenu_item("Android Wi-Fi", str(wifi_submenu.name), WIFI_MENU_ID)
+	popup.add_submenu_item("Android QR Pairing", str(wifi_submenu.name), WIFI_MENU_ID)
 	if qr_menu_icon == null:
 		qr_menu_icon = _make_qr_menu_icon()
 	popup.set_item_icon(popup.get_item_index(WIFI_MENU_ID), qr_menu_icon)
@@ -408,7 +408,7 @@ func _begin_pairing_log() -> void:
 	var directory = ProjectSettings.globalize_path(PAIRING_LOG_DIR)
 	var error = DirAccess.make_dir_recursive_absolute(directory)
 	if error != OK and not DirAccess.dir_exists_absolute(directory):
-		push_warning("Android Wi-Fi: cannot create pairing log directory: " + directory)
+		push_warning("Android QR Pairing: cannot create pairing log directory: " + directory)
 		return
 	log_started = Time.get_ticks_msec()
 	var stamp = Time.get_datetime_string_from_system().replace(":", "-")
@@ -416,9 +416,9 @@ func _begin_pairing_log() -> void:
 	var log_path = directory.path_join(filename)
 	pairing_log = FileAccess.open(log_path, FileAccess.WRITE)
 	if pairing_log == null:
-		push_warning("Android Wi-Fi: cannot write pairing log: " + log_path)
+		push_warning("Android QR Pairing: cannot write pairing log: " + log_path)
 		return
-	print("Android Wi-Fi pairing log: ", log_path)
+	print("Android QR Pairing pairing log: ", log_path)
 	_log_pairing("session_started", {"godot": str(Engine.get_version_info().get("string", "")), "os": OS.get_name()})
 
 func _log_pairing(event: String, details: Dictionary = {}) -> void:
