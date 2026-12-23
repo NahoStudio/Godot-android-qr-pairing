@@ -26,7 +26,7 @@ ADB QR codes.
 
 Tested on Godot 4.1, 4.3, 4.5, 4.7.2, and 4.8. Versions in between should work too, but haven’t been tested.
 
-![Demo](https://media3.giphy.com/media/aUovxH8Vf9qDu/giphy.gif)
+
 
 
 ## License
