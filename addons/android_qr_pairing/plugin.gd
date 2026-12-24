@@ -28,7 +28,7 @@ var sdk_adb = ""
 
 func _enter_tree() -> void:
 	panel = VBoxContainer.new()
-	panel.name = "Android Wi-Fi"
+	panel.name = "Android wireless debug"
 	panel.custom_minimum_size.x = 220
 	pair = _button("Pair with QR", _new_qr)
 	cancel = _button("Cancel QR", _cancel)
@@ -52,7 +52,7 @@ func _enter_tree() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	picture.visibility_changed.connect(func() -> void: status.visible = not picture.is_visible_in_tree())
 	qr_dialog = AcceptDialog.new()
-	qr_dialog.title = "Android Wi-Fi"
+	qr_dialog.title = "Android wireless debug"
 	qr_dialog.get_ok_button().hide()
 	get_editor_interface().get_base_control().add_child(qr_dialog)
 	qr_dialog.add_child(panel)
