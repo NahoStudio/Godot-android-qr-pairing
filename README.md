@@ -27,11 +27,11 @@ ADB QR codes.
 Tested on Godot 4.1, 4.3, 4.5, 4.7.2, and 4.8. Versions in between should work too, but haven’t been tested.
 
 
-<img width="2560" height="1370" alt="demo" src="https://github.com/user-attachments/assets/73282dff-404e-4a85-902e-97ec9f79c4e5" />
+<img width="2560" height="1368" alt="Android wireless debug" src="https://github.com/user-attachments/assets/f8f7dd66-ff75-4a34-a0e4-d167adeb2346" />
+
 
 
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Naho Studio.
-A link back to this repository is appreciated but not required.
+MIT — see [LICENSE](LICENSE).
