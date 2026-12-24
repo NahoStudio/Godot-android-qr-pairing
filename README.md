@@ -5,7 +5,7 @@ ADB QR codes.
 
 ## Installation
 
-1. Download the zip file from the [repository](../../releases/latest) section and extract it.
+1. Download the zip file from the [release](../../releases/latest) section and extract it.
 2. Copy `addons/android_qr_pairing/` into your Godot project.
 3. In Godot, open **Project → Project Settings → Plugins** and enable
    **Android QR Pairing**.
